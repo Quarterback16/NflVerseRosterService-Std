@@ -5,8 +5,12 @@ namespace NflVerseRosterService_Std
 {
 	public static class NflVerseRosterHelper
 	{
+		public static int WeeklyMaxWeek(NflVerseWeeklyRosterState s) =>
+			s.WeeklyRosterRecords.Max(p => p.Week);
+
 		public static int MaxWeek(NflVerseRosterState s) => 
 			s.RosterRecords.Max(p => p.Week);
+
 		public static int MinWeek(NflVerseRosterState s) => 
 			s.RosterRecords.Min(p => p.Week);
 
@@ -53,10 +57,7 @@ namespace NflVerseRosterService_Std
 			List<PlayerRosterState> suggestedRoster)
 		{
 			var falselyRostered = new List<PlayerRosterState>();
-			var nflRoster = s.RosterRecords
-				.Where(p => p.Week == MaxWeek(s) && p.Team == teamAbbr)
-				.OrderBy(p => p.Position)
-				.ToList();
+			var nflRoster = GetNflVerseRoster(teamAbbr, s);
 			foreach (var player in suggestedRoster)
 			{
 				var nflPlayer = nflRoster
@@ -70,6 +71,16 @@ namespace NflVerseRosterService_Std
 			}
 			return falselyRostered;
 		}
+
+		public static List<PlayerRosterState> GetNflVerseRoster(
+			string teamAbbr, 
+			NflVerseRosterState s) =>
+		
+			s.RosterRecords
+				.Where(p => p.Week == MaxWeek(s) && p.Team == teamAbbr)
+				.OrderBy(p => p.Position)
+				.ToList();
+		
 
 		public static bool IsFantasyRelevant(PlayerRosterState player) =>
 

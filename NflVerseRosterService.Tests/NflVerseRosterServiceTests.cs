@@ -52,6 +52,20 @@
 		}
 
 		[TestMethod]
+		public void ServiceLoadsWeeklyDataWhenCorrectCsvFileNameGiven()
+		{
+			var result = sut.LoadWeeklyRosterData(
+				$"{FolderHelper.CsvFolder()}roster_weekly_{sut.Season}.csv");
+			Assert.IsTrue(result.IsSuccess);
+			Console.WriteLine(
+				$"Loaded {result.Value.WeeklyRosterRecords.Count} roster records.");
+			Console.WriteLine(
+				$"Min Week: {result.Value.MinWeek()}");
+			Console.WriteLine(
+				$"Max Week: {result.Value.MaxWeek()}");
+		}
+
+		[TestMethod]
 		public void CanGetCurrentRosterForTeam()
 		{
 			Assert.IsNotNull(sut);
@@ -117,6 +131,18 @@
 		}
 
 		[TestMethod]
+		public void CantGetFalselyRosteredPlayersWhenTeamIsOnBye()
+		{
+			var teamInFocus = "CH";  // week 10
+			var tflRoster = sut.GetTflRoster(teamInFocus);
+			Assert.IsNotEmpty(tflRoster);
+			var falslyRostered = sut.FalselyRosteredFor(
+				teamInFocus,
+				tflRoster);
+			Assert.IsEmpty(falslyRostered);
+		}
+
+		[TestMethod]
 		public void CanDetermineTeamForPlayer()
 		{
 			var playerName = "Deebo Samuel";
@@ -124,6 +150,31 @@
 			var teamCode = sut.PlaysFor(playerName);
 			Console.WriteLine($"{playerName} plays for {teamCode}");
 			Assert.AreEqual(expectedTeamCode, teamCode);
+		}
+
+		[TestMethod]
+		public void CanDetermineTeamForPlayerFromWeeklyRoster()
+		{
+			var playerName = "Deebo Samuel";
+			var expectedTeamCode = "SF";
+			var teamCode = sut.TeamFor(playerName);
+			Console.WriteLine($"{playerName} plays for {teamCode}");
+			Assert.AreEqual(expectedTeamCode, teamCode);
+		}
+
+		[TestMethod]
+		public void CanGetAllTheRosters()
+		{
+			var teams = sut.DistinctTeams();
+			Assert.IsNotEmpty(teams);
+			Assert.HasCount(32, teams);	
+
+			teams.ForEach(team =>
+			{
+				Console.Write($"Team: {team}  ");
+				var players = NflVerseRosterHelper.GetNflVerseRoster(team, sut.NflVerseRosters);
+				Console.WriteLine($"Players: {players.Count}");
+			});
 		}
 
 		[TestMethod]

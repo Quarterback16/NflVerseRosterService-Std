@@ -1,5 +1,4 @@
-﻿using CSharpFunctionalExtensions;
-using CsvHelper;
+﻿using CsvHelper;
 using CsvHelper.Configuration;
 using Helpers_Std;
 using NameFixerService;
@@ -52,7 +51,11 @@ namespace NflVerseRosterService_Std
 		};
 
 		public NflVerseRosterState NflVerseRosters { get; set; }
+		public NflVerseWeeklyRosterState NflVerseWeeklyRosters { get; set; }
+
 		public string CsvFilePath { get; set; }
+		public string WeeklyCsvFilePath { get; set; }
+
 		public int Season { get; set; }
 
 		public NflVerseRosterService(
@@ -64,7 +67,35 @@ namespace NflVerseRosterService_Std
 					season.ToString()));
 			_nameFixer = new NameFixer();
 			CsvFilePath = $"{FolderHelper.CsvFolder()}roster_{season}.csv";
+			WeeklyCsvFilePath = $"{FolderHelper.CsvFolder()}roster_weekly_{season}.csv";
 			LoadRosterData();
+			LoadWeeklyRosterData();
+		}
+
+		private void LoadWeeklyRosterData()
+		{
+			var result = LoadWeeklyRosterData(WeeklyCsvFilePath);
+			if (result.IsSuccess)
+			{
+				NflVerseWeeklyRosters = result.Value;
+				PurifyWeekly();
+			}
+		}
+
+		public CSharpFunctionalExtensions.Result<NflVerseWeeklyRosterState> LoadWeeklyRosterData(
+			string csvFilePath)
+		{
+			if (!File.Exists(csvFilePath))
+			{
+				return CSharpFunctionalExtensions.Result.Failure<NflVerseWeeklyRosterState>(
+					$"CSV file not found: {csvFilePath}");
+			}
+			var rosterRecords = ReadWeeklyCsv(csvFilePath);
+			var rosterState = new NflVerseWeeklyRosterState
+			{
+				WeeklyRosterRecords = rosterRecords
+			};
+			return CSharpFunctionalExtensions.Result.Success(rosterState);
 		}
 
 		private void LoadRosterData()
@@ -117,6 +148,29 @@ namespace NflVerseRosterService_Std
 			return retval;
 		}
 
+		private List<PlayerWeeklyRosterState> ReadWeeklyCsv(
+			string inputFile)
+		{
+			var retval = new List<PlayerWeeklyRosterState>();
+			var config = new CsvConfiguration(CultureInfo.InvariantCulture)
+			{
+				HasHeaderRecord = true,
+				HeaderValidated = null,
+				MissingFieldFound = null,
+				// Normalize headers to lowercase for matching
+				PrepareHeaderForMatch = args => args.Header.ToLower()
+			};
+			var classMap = new NflVerseRosterCsvInputClassMap2(_nameFixer);
+
+			using (var reader = new StreamReader(inputFile))
+			using (var csv = new CsvReader(reader, config))
+			{
+				csv.Context.RegisterClassMap(classMap);
+				retval.AddRange(csv.GetRecords<PlayerWeeklyRosterState>());
+			}
+			return retval;
+		}
+
 		public List<PlayerRosterState> GetTflRoster(string teamCode)
 		{
 			var result = new List<PlayerRosterState>();
@@ -140,9 +194,8 @@ namespace NflVerseRosterService_Std
 		private static int? JerseyNumber(string jerseyNo)
 		{
 			if (string.IsNullOrEmpty(jerseyNo))
-			{
 				return null;
-			}
+
 			return int.Parse(jerseyNo);
 		}
 
@@ -153,6 +206,25 @@ namespace NflVerseRosterService_Std
 				.Find(p => p.Week == NflVerseRosterHelper.MaxWeek(NflVerseRosters) 
 					&& p.FullName == playerName);
 			return player?.Team ?? string.Empty;
+		}
+
+		public string TeamFor(
+			string playerName)
+		{
+			var player = NflVerseWeeklyRosters.WeeklyRosterRecords
+				.Find(p => p.Week == NflVerseRosterHelper.WeeklyMaxWeek(
+					NflVerseWeeklyRosters)
+					&& p.FullName == playerName);
+			return player?.Team ?? string.Empty;
+		}
+
+		private void PurifyWeekly()
+		{
+			NflVerseWeeklyRosters.WeeklyRosterRecords.ForEach(p =>
+			{
+				p.FullName = _nameFixer.FixName(p.FullName);
+				p.Team = TflCodeFor(p.Team);
+			});
 		}
 
 		private void Purify()
@@ -173,6 +245,12 @@ namespace NflVerseRosterService_Std
 			string teamAbbr,
 			List<PlayerRosterState> suggestedRoster)
 		{
+			if (NflVerseRosterHelper.GetNflVerseRoster(
+				teamAbbr, NflVerseRosters).Count == 0)
+				// team is likely on a bye week,
+				// so we can't determine if any players are falsely rostered
+				return new List<PlayerRosterState>();
+
 			var falselyRostered = NflVerseRosterHelper.FalselyRosteredFor(
 				teamAbbr,
 				NflVerseRosters,
