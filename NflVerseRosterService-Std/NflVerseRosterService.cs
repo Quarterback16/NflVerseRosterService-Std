@@ -266,6 +266,21 @@ namespace NflVerseRosterService_Std
 				"ACT",
 				NflVerseRosters);
 
+		public List<PlayerWeeklyRosterState> LatestActiveWeeklyRosterFor(
+			string teamAbbr) =>
+
+			NflVerseRosterHelper.WeeklyRosterFor(
+				teamAbbr,
+				"ACT",
+				NflVerseWeeklyRosters);
+
+		public List<PlayerWeeklyRosterState> LatestWeeklyRosterFor(
+			string teamAbbr) =>
+
+			NflVerseRosterHelper.LatestWeeklyRosterFor(
+				teamAbbr,
+				NflVerseWeeklyRosters);
+
 		public List<PlayerRosterState> LatestRosterFor(
 			string teamAbbr) =>
 

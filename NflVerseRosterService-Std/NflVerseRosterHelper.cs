@@ -40,6 +40,26 @@ namespace NflVerseRosterService_Std
 				.OrderBy(p => p.Position)
 				.ToList();
 
+		public static List<PlayerWeeklyRosterState> LatestWeeklyRosterFor(
+			string teamAbbr,
+			NflVerseWeeklyRosterState s) =>
+
+			s.WeeklyRosterRecords
+				.Where(p => p.Week == WeeklyMaxWeek(s) && p.Team == teamAbbr)
+				.OrderBy(p => p.Position)
+				.ToList();
+
+		public static List<PlayerWeeklyRosterState> WeeklyRosterFor(
+			string teamAbbr,
+			string statusCode,
+			NflVerseWeeklyRosterState s) =>
+
+			s.WeeklyRosterRecords
+				.Where(p => p.Week == WeeklyMaxWeek(s) && p.Team == teamAbbr)
+				.Where(p => p.Status == statusCode)
+				.OrderBy(p => p.Position)
+				.ToList();
+
 		public static List<PlayerRosterState> RosterFor(
 			string teamAbbr,
 			string statusCode,
