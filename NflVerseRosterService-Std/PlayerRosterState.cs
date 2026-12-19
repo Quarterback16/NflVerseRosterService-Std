@@ -5,6 +5,7 @@ namespace NflVerseRosterService_Std
 {
 	public class PlayerRosterState
 	{
+		public string PlayerId { get; set; }
 		[Name("season")]
 		public int Season { get; set; }
 		[Name("team")]
